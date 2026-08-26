@@ -8,7 +8,12 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-import { setLogging, setLogFn, journal } from './utils.js'
+import {
+  initLogging,
+  createLogger,
+} from './logger.js';
+
+const journal = createLogger(import.meta.url);
 
 class MyPanelButton extends PanelMenu.Button {
 
@@ -92,28 +97,7 @@ export default class MyExtension extends Extension {
   }
 
   enable() {
-    setLogFn((msg, error = false) => {
-      let level;
-      if (error) {
-        level = GLib.LogLevelFlags.LEVEL_CRITICAL;
-      } else {
-        level = GLib.LogLevelFlags.LEVEL_MESSAGE;
-      }
-
-      GLib.log_structured(
-        'icon-to-panel-by-blueray453',
-        level,
-        {
-          MESSAGE: `${msg}`,
-          SYSLOG_IDENTIFIER: 'icon-to-panel-by-blueray453',
-          CODE_FILE: GLib.filename_from_uri(import.meta.url)[0]
-        }
-      );
-    });
-
-    setLogging(true);
-
-    // journalctl -f -o cat SYSLOG_IDENTIFIER=icon-to-panel-by-blueray453
+    initLogging(this.uuid, 'both', false);
     journal(`Enabled`);
 
     this.myButton = new MyPanelButton();
