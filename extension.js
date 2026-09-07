@@ -6,7 +6,6 @@ import St from 'gi://St';
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
-import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {
   initLogging,
   createLogger,
@@ -14,16 +13,20 @@ import {
 
 const journal = createLogger(import.meta.url);
 
-// color = symbolic mask tint (matches the icon's intended lamp color)
-// bg/alpha = background tint behind the icon, low -> high intensity
+// Ordered low -> high; array order IS the cycle order.
+const LEVEL_ORDER = [
+  'icon1-symbolic.svg',
+  'icon2-symbolic.svg',
+  'icon3-symbolic.svg',
+];
+
 const LEVEL_TINTS = {
   'icon1-symbolic.svg': { color: '#c9a227', bg: [255, 214, 92], alpha: 0.20 },
   'icon2-symbolic.svg': { color: '#e8b923', bg: [255, 196, 46], alpha: 0.40 },
   'icon3-symbolic.svg': { color: '#ffb800', bg: [255, 170, 0], alpha: 0.60 },
-  'icon4-symbolic.svg': { color: '#ffe066', bg: [255, 90, 0], alpha: 0.85 },
 };
 
-const BIN_SIZE = 64; // px — must be square for a true circle
+const BIN_SIZE = 64;
 
 class MyPanelButton extends PanelMenu.Button {
   static {
@@ -34,15 +37,13 @@ class MyPanelButton extends PanelMenu.Button {
     super(0.0, 'MyPanelButton');
 
     this._extensionPath = extensionPath;
+    this._levelIndex = 0; // start at icon1
 
     this._icon = new St.Icon({
-      icon_name: 'system-run-symbolic',
       icon_size: 64,
       style_class: 'system-status-icon',
     });
 
-    // Fixed, equal width/height is required for border-radius to
-    // produce a circle rather than a rounded rectangle.
     this._iconBin = new St.Bin({
       child: this._icon,
       style_class: 'lamp-icon-bin',
@@ -54,47 +55,22 @@ class MyPanelButton extends PanelMenu.Button {
     });
     this.add_child(this._iconBin);
 
+    // Show icon1 immediately — system-run-symbolic never appears.
+    this._setIconFromFile(LEVEL_ORDER[this._levelIndex]);
+
     this.connect('button-press-event', (actor, event) => {
-      let button = event.get_button();
+      const button = event.get_button();
+
       if (button === Clutter.BUTTON_PRIMARY) {
-        journal(`Left click detected!`);
-        this.menu.removeAll();
-
-        let item1 = new PopupMenu.PopupMenuItem('Left Menu Item 1');
-        let item2 = new PopupMenu.PopupMenuItem('Left Menu Item 2');
-
-        item1.connect('activate', () => {
-          journal('Left Menu Item 1 clicked!');
-          this._setIconFromFile('icon1-symbolic.svg');
-        });
-        item2.connect('activate', () => {
-          journal('Left Menu Item 2 clicked!');
-          this._setIconFromFile('icon2-symbolic.svg');
-        });
-
-        this.menu.addMenuItem(item1);
-        this.menu.addMenuItem(item2);
-        this.menu.open(true);
+        this._levelIndex = (this._levelIndex + 1) % LEVEL_ORDER.length;
+        const filename = LEVEL_ORDER[this._levelIndex];
+        journal(`Left click: cycling to ${filename}`);
+        this._setIconFromFile(filename);
       } else if (button === Clutter.BUTTON_SECONDARY) {
-        journal(`Right click detected!`);
-        this.menu.removeAll();
-
-        let item1 = new PopupMenu.PopupMenuItem('Right Menu Item 1');
-        let item2 = new PopupMenu.PopupMenuItem('Right Menu Item 2');
-
-        item1.connect('activate', () => {
-          journal('Right Menu Item 1 clicked!');
-          this._setIconFromFile('icon3-symbolic.svg');
-        });
-        item2.connect('activate', () => {
-          journal('Right Menu Item 2 clicked!');
-          this._setIconFromFile('icon4-symbolic.svg');
-        });
-
-        this.menu.addMenuItem(item1);
-        this.menu.addMenuItem(item2);
-        this.menu.open(true);
+        journal('Right click detected');
+        // right-click behavior can go here if you want it later
       }
+
       return Clutter.EVENT_STOP;
     });
   }
@@ -113,10 +89,6 @@ class MyPanelButton extends PanelMenu.Button {
     this._applyTint(filename);
   }
 
-  // `color` sets the symbolic mask tint (this is what actually
-  // determines the icon's visible color under system-status-icon).
-  // background-color is separate — it tints the circle behind it
-  // and is unaffected by symbolic masking either way.
   _applyTint(filename) {
     const tint = LEVEL_TINTS[filename];
     const radius = `${BIN_SIZE / 2}px`;
@@ -131,12 +103,6 @@ class MyPanelButton extends PanelMenu.Button {
     const rgba = `rgba(${r}, ${g}, ${b}, ${tint.alpha})`;
     this._iconBin.set_style(`border-radius: ${radius}; background-color: ${rgba};`);
     this._icon.set_style(`color: ${tint.color};`);
-  }
-
-  _resetIcon() {
-    this._icon.icon_name = 'system-run-symbolic';
-    this._icon.set_style('color: inherit;');
-    this._iconBin.set_style(`border-radius: ${BIN_SIZE / 2}px; background-color: transparent;`);
   }
 }
 
