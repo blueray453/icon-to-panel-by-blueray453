@@ -44,7 +44,7 @@ class MyPanelButton extends PanelMenu.Button {
     this._iconBin = new St.Bin({
       child: this._icon,
       style_class: 'lamp-icon-bin',
-      style: 'padding: 2px 4px; border-radius: 6px;',
+      style: 'padding: 2px 4px; border-radius: 12px;',
     });
     this.add_child(this._iconBin);
 
@@ -113,20 +113,20 @@ class MyPanelButton extends PanelMenu.Button {
   _applyTint(filename) {
     const tint = LEVEL_TINTS[filename];
     if (!tint) {
-      this._iconBin.set_style('padding: 2px 4px; border-radius: 6px; background-color: transparent;');
+      this._iconBin.set_style('padding: 2px 4px; border-radius: 6px; background-color: transparent; color:red;');
       return;
     }
     const [r, g, b] = tint.rgb;
     const rgba = `rgba(${r}, ${g}, ${b}, ${tint.alpha})`;
     this._iconBin.set_style(
-      `padding: 2px 4px; border-radius: 6px; background-color: ${rgba};`
+      `padding: 2px 4px; border-radius: 12px; background-color: ${rgba}; color:red;`
     );
   }
 
   // optional: reset back to the default theme icon
   _resetIcon() {
     this._icon.icon_name = 'system-run-symbolic';
-    this._iconBin.set_style('padding: 2px 4px; border-radius: 6px; background-color: transparent;');
+    this._iconBin.set_style('padding: 2px 4px; border-radius: 6px; background-color: transparent; color:red;');
   }
 }
 
