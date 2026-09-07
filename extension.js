@@ -14,6 +14,14 @@ import {
 
 const journal = createLogger(import.meta.url);
 
+// rgb + alpha per level, low -> high intensity
+const LEVEL_TINTS = {
+  'icon1-symbolic.svg': { rgb: [255, 214, 92], alpha: 0.20 },
+  'icon2-symbolic.svg': { rgb: [255, 196, 46], alpha: 0.40 },
+  'icon3-symbolic.svg': { rgb: [255, 170, 0], alpha: 0.60 },
+  'icon4-symbolic.svg': { rgb: [255, 90, 0], alpha: 0.85 },
+};
+
 class MyPanelButton extends PanelMenu.Button {
   static {
     GObject.registerClass(this);
@@ -27,9 +35,18 @@ class MyPanelButton extends PanelMenu.Button {
     // Create an icon (default)
     this._icon = new St.Icon({
       icon_name: 'system-run-symbolic',
+      icon_size: 56,
       style_class: 'system-status-icon',
     });
-    this.add_child(this._icon);
+
+    // Wrap in a Bin so background-color has padding to sit in,
+    // instead of hugging the icon's alpha bounds exactly.
+    this._iconBin = new St.Bin({
+      child: this._icon,
+      style_class: 'lamp-icon-bin',
+      style: 'padding: 2px 4px; border-radius: 6px;',
+    });
+    this.add_child(this._iconBin);
 
     this.connect('button-press-event', (actor, event) => {
       let button = event.get_button();
@@ -87,11 +104,29 @@ class MyPanelButton extends PanelMenu.Button {
     }
 
     this._icon.gicon = new Gio.FileIcon({ file });
+    this._applyTint(filename);
+  }
+
+  // Sets a colored background behind the icon bin. Background-color
+  // is not affected by St's symbolic icon masking, so it always
+  // renders in true color regardless of theme — unlike icon pixels.
+  _applyTint(filename) {
+    const tint = LEVEL_TINTS[filename];
+    if (!tint) {
+      this._iconBin.set_style('padding: 2px 4px; border-radius: 6px; background-color: transparent;');
+      return;
+    }
+    const [r, g, b] = tint.rgb;
+    const rgba = `rgba(${r}, ${g}, ${b}, ${tint.alpha})`;
+    this._iconBin.set_style(
+      `padding: 2px 4px; border-radius: 6px; background-color: ${rgba};`
+    );
   }
 
   // optional: reset back to the default theme icon
   _resetIcon() {
     this._icon.icon_name = 'system-run-symbolic';
+    this._iconBin.set_style('padding: 2px 4px; border-radius: 6px; background-color: transparent;');
   }
 }
 
