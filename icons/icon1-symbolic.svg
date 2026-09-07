@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <path fill="#bebebe" d="M8 2a4 4 0 0 0-2 7.465V11a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1V9.465A4 4 0 0 0 8 2zm-1 11h2v1H7z"/>
+  <g stroke="#bebebe" stroke-width="0.8" stroke-linecap="round" opacity="0.35">
+    <line x1="8" y1="0.3" x2="8" y2="1.1"/>
+  </g>
+</svg>
